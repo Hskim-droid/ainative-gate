@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.Hskim-droid/ainative-gate",
   "title": "ainative-gate",
-  "description": "Zero-dependency <1ms deterministic verifier and pre-release gate for AI agents (CLI + stdio MCP server).",
+  "description": "Zero-dependency <1ms deterministic verifier and release gate for AI agents (MCP).",
   "repository": {
     "url": "https://github.com/Hskim-droid/ainative-gate",
     "source": "github"
