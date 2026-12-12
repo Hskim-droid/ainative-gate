@@ -49,18 +49,18 @@ ainative-gate benchmark --verbose
 ## Install
 
 ```bash
-# Local checkout (works immediately, 100% offline)
-pip install --no-build-isolation --no-deps -e .
+# Install from PyPI (Python 3.10+, 0 runtime dependencies)
+pip install ainative-gate
+
+# Or run immediately without installing via uvx
+uvx ainative-gate benchmark --verbose
+uvx --from ainative-gate ainative-gate-mcp
 
 # Or install directly from GitHub
 pip install "git+https://github.com/Hskim-droid/ainative-gate.git"
 
-# Or run zero-install directly from source
-PYTHONPATH=src python3 -m ainative_gate.cli benchmark --verbose
-
-# PyPI / uvx (Planned after PyPI release)
-# pip install ainative-gate
-# uvx ainative-gate benchmark
+# Local checkout (works immediately, 100% offline)
+pip install --no-build-isolation --no-deps -e .
 ```
 
 ---
@@ -92,7 +92,7 @@ Included examples:
 
 ## 30-Second Browser Playground (100% Offline)
 
-Open [`docs/playground.html`](docs/playground.html) directly in any browser—zero CDNs, zero external fonts, zero API calls. Test numerical fabrication, URL prefix spoofing, negation smuggling, and zero-width secret obfuscation live with `<10ms` deterministic blocking and redaction.
+Try the live offline playground at **[hskim-droid.github.io/ainative-gate](https://hskim-droid.github.io/ainative-gate/)** or open [`docs/playground.html`](docs/playground.html) directly in any browser—zero CDNs, zero external fonts, zero API calls. Test numerical fabrication, URL prefix spoofing, negation smuggling, and zero-width secret obfuscation live with `<10ms` deterministic blocking and redaction.
 
 ---
 
