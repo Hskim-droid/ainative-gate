@@ -1,0 +1,48 @@
+name: ainative-gate CI Verification
+
+on:
+  pull_request:
+    paths:
+      - "docs/**"
+      - "examples/**"
+      - "src/**"
+      - "tests/**"
+  push:
+    branches: ["main"]
+
+jobs:
+  deterministic-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run 43-case adversarial self-benchmark (zero dependencies)
+        env:
+          PYTHONPATH: src
+        run: |
+          python3 -m ainative_gate.cli benchmark
+
+      - name: Verify approved sample deliverable
+        env:
+          PYTHONPATH: src
+        run: |
+          python3 -m ainative_gate.cli verify \
+            --file examples/sample_draft_good.md \
+            --raw-source-file examples/sample_source.txt \
+            --quote "Measured latency dropped by 34.2% to 12.5ms in offline deterministic checks." \
+            --url "https://arxiv.org/abs/2610.28982" \
+            --require-preprint-caveat \
+            --forbid "INTERNAL_SECRET_ALPHA" \
+            --forbid-regex '\bdemo_tok_[A-Za-z0-9]{10,}\b'
+
+      - name: Run unit and MCP E2E test suite
+        env:
+          PYTHONPATH: src
+        run: |
+          python3 -m unittest discover -s tests -v

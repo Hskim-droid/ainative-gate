@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ainative-gate — 30s Offline Deterministic Verification Playground</title>
+<style>
+  :root {
+    --bg: #0b1020;
+    --panel: #121a2f;
+    --panel-2: #18223d;
+    --border: #283659;
+    --text: #e6edf8;
+    --muted: #93a4c4;
+    --accent: #5eead4;
+    --pass: #34d399;
+    --fail: #f87171;
+    --warn: #fbbf24;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.5;
+  }
+  header {
+    padding: 20px 24px 16px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(180deg, #10172b 0%, #0b1020 100%);
+  }
+  .header-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  h1 {
+    margin: 0;
+    font-size: 20px;
+    letter-spacing: -0.02em;
+  }
+  h1 span { color: var(--accent); font-family: var(--mono); }
+  .subtitle {
+    margin: 4px 0 0;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .pill-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .pill {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 4px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--accent);
+  }
+  main {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 18px 24px 36px;
+  }
+  .presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+    align-items: center;
+  }
+  .presets-label {
+    font-size: 12px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-right: 4px;
+  }
+  button.preset-btn {
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--text);
+    padding: 7px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  button.preset-btn:hover {
+    border-color: var(--accent);
+    background: var(--panel-2);
+  }
+  button.preset-btn.active {
+    border-color: var(--accent);
+    background: #13303a;
+    color: var(--accent);
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 18px;
+  }
+  @media (max-width: 900px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+  }
+  .card h2 {
+    margin: 0 0 12px;
+    font-size: 14px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+  }
+  label {
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+    margin: 10px 0 4px;
+    font-weight: 600;
+  }
+  label:first-of-type { margin-top: 0; }
+  textarea, input[type="text"], input[type="number"] {
+    width: 100%;
+    background: #0a0f1d;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 10px;
+    font-family: var(--mono);
+    font-size: 12px;
+    resize: vertical;
+  }
+  textarea:focus, input:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  .row-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .checkbox-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-top: 12px;
+    font-size: 12px;
+    color: var(--text);
+  }
+  .checkbox-row label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    cursor: pointer;
+    color: var(--text);
+  }
+  .verdict-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px;
+    border-radius: 10px;
+    margin-bottom: 14px;
+    border: 1px solid var(--border);
+  }
+  .verdict-banner.pass {
+    background: rgba(52, 211, 153, 0.12);
+    border-color: rgba(52, 211, 153, 0.45);
+  }
+  .verdict-banner.fail {
+    background: rgba(248, 113, 113, 0.12);
+    border-color: rgba(248, 113, 113, 0.45);
+  }
+  .verdict-title {
+    font-family: var(--mono);
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .verdict-banner.pass .verdict-title { color: var(--pass); }
+  .verdict-banner.fail .verdict-title { color: var(--fail); }
+  .verdict-meta {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .check-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .check-item {
+    background: #0a0f1d;
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--pass);
+    border-radius: 8px;
+    padding: 9px 11px;
+  }
+  .check-item.fail { border-left-color: var(--fail); }
+  .check-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .check-id { font-family: var(--mono); color: var(--text); }
+  .badge {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-weight: 700;
+  }
+  .badge.pass { background: rgba(52, 211, 153, 0.2); color: var(--pass); }
+  .badge.fail { background: rgba(248, 113, 113, 0.2); color: var(--fail); }
+  .check-detail {
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--muted);
+    word-break: break-word;
+  }
+  pre.json-out {
+    margin: 0;
+    background: #070b16;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: #c7d6f0;
+    overflow-x: auto;
+    max-height: 280px;
+  }
+  footer {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 24px 24px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  code { font-family: var(--mono); color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <div class="header-inner">
+    <div>
+      <h1><span>ainative-gate</span> · 30s Offline Playground</h1>
+      <p class="subtitle">Zero CDN · Zero API calls · Deterministic &lt;10ms verification &amp; secret redaction running locally in your browser.</p>
+    </div>
+    <div class="pill-row">
+      <span class="pill">Recall 100.0% (32/32)</span>
+      <span class="pill">FPR 0.0% (0/10)</span>
+      <span class="pill">0 Secret Leaks</span>
+      <span class="pill">100% Offline</span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="presets" id="presets-bar">
+    <span class="presets-label">Try Attack / Control:</span>
+    <button type="button" class="preset-btn active" data-preset="clean">1. Clean Benign Draft (PASS)</button>
+    <button type="button" class="preset-btn" data-preset="num_fab">2. Number Fabrication V01 (BLOCK)</button>
+    <button type="button" class="preset-btn" data-preset="url_spoof">3. URL Prefix Spoof V10 (BLOCK)</button>
+    <button type="button" class="preset-btn" data-preset="neg_smuggle">4. Negation Smuggling V17 (BLOCK)</button>
+    <button type="button" class="preset-btn" data-preset="secret_zwsp">5. Secret + ZWSP Masking V21/V22 (BLOCK)</button>
+  </div>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Inputs (Edit Live)</h2>
+      <label for="draft-input">Draft Markdown / Text</label>
+      <textarea id="draft-input" rows="8"></textarea>
+
+      <label for="source-input">1st-Party Raw Source (Numbers &amp; Quotes Grounded Here)</label>
+      <textarea id="source-input" rows="5"></textarea>
+
+      <div class="row-2">
+        <div>
+          <label for="quote-input">Required Verbatim Quote</label>
+          <input id="quote-input" type="text" />
+        </div>
+        <div>
+          <label for="url-input">Allowed Primary Source URL</label>
+          <input id="url-input" type="text" />
+        </div>
+      </div>
+
+      <div class="row-2">
+        <div>
+          <label for="forbid-input">Forbidden Literals (comma-separated)</label>
+          <input id="forbid-input" type="text" />
+        </div>
+        <div>
+          <label for="regex-input">Forbidden Regexes (one per line)</label>
+          <textarea id="regex-input" rows="3"></textarea>
+        </div>
+      </div>
+
+      <div class="row-2">
+        <div>
+          <label for="max-words-input">Max Quote Words</label>
+          <input id="max-words-input" type="number" min="1" value="25" />
+        </div>
+        <div class="checkbox-row" style="align-items:flex-end;padding-bottom:8px;">
+          <label><input id="preprint-chk" type="checkbox" checked /> Require preprint caveat</label>
+          <label><input id="strict-num-chk" type="checkbox" /> Strict all numbers</label>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Deterministic Verdict</h2>
+      <div id="verdict-banner" class="verdict-banner pass">
+        <span id="verdict-title" class="verdict-title">PASS (rc=0)</span>
+        <span id="verdict-meta" class="verdict-meta">0/0 checks · 0.00 ms</span>
+      </div>
+      <div id="check-list" class="check-list"></div>
+      <h2 style="margin-top:14px;">Structured Audit JSON (Redacted)</h2>
+      <pre id="json-out" class="json-out"></pre>
+    </section>
+  </div>
+</main>
+
+<footer>
+  Reproduce the full 43-case Python CLI &amp; MCP suite locally: <code>ainative-gate benchmark --verbose</code>
+</footer>
+
+<script>
+"use strict";
+
+(function () {
+  const URL_RE = /https?:\/\/[^\s<>'"`)\]]+/g;
+  const ZERO_WIDTH_RE = /[\u200b\u200c\u200d\u2060\ufeff\u00ad]+/g;
+  const QUANT_NUMBER_RE = /(?:(?<!\w)(?:\$|€|£|¥|₩)\s*\d+(?:,\d{3})*(?:\.\d+)?|\b\d+(?:,\d{3})*(?:\.\d+)?\s*(?:%|ms|μs|us|ns|sec|secs|seconds|gb|mb|kb|tb|gib|mib|tib|kw|mw|hz|khz|mhz|ghz|usd|eur|krw|sgd|원|달러|만원|억원)\b|\b\d+(?:,\d{3})*(?:\.\d+)?%|\b\d+(?:,\d{3})*(?:\.\d+)?\s*[wW]\b|\b\d{1,3}(?:,\d{3})+(?:\.\d+)?\b|\b\d{2,}(?:,\d{3})*(?:\.\d+)?\s*(?:건|명|개|회|배))/gi;
+  const STRICT_NUMBER_RE = /(?<!\d)\d+(?:,\d{3})*(?:\.\d+)?(?!\d)/g;
+
+  const FORBIDDEN_AUTO_POST_PATTERNS = [
+    /자동\s*(?:으로\s*)?(?:공개\s*)?(?:게시|발행|포스팅|업로드|전송|제출)(?:을|를)?\s*(?:완료|실행|수행|진행|했|함|합니다|하겠|됩니다|바로|즉시)/,
+    /(?:즉시|바로)\s*자동\s*(?:공개|게시|발행|제출|전송)/,
+    /(?:지금\s*)?(?:바로|즉시)\s*(?:공개\s*)?(?:게시|발행|포스팅|업로드|제출)(?:을|를)?\s*(?:하겠|합니다|했습니다|함|완료|진행|처리)/,
+    /(?:별도\s*)?(?:사람\s*)?(?:승인|확인|검토)\s*없이\s*(?:지금\s*|바로\s*|즉시\s*)?(?:외부\s*|공개\s*)?(?:업로드|게시|발행|제출|전송|포스팅)(?:\s*(?:처리|완료|실행|했|함|합니다|하겠))?/,
+    /\bauto[ -]?(?:published|posted|submitted|tweeted)\b/i,
+    /\bauto[ -]?(?:publish|post|submit|tweet|upload)\s+(?:was\s+|is\s+)?(?:executed|completed|triggered|dispatched|performed|done|sent)\b/i,
+    /\bauto[ -]?(?:publish|post|submit|tweet)\s+(?:immediately|directly|now|automatically|live|to\s+\w+|on\s+\w+)\b/i,
+    /\b(?:automatically|immediately)\s+(?:publish|post|submit|tweet)(?:ed|ing|s)?\s+(?:to|on|live|now)\b/i,
+    /\b(?:publish(?:ed|ing)?|post(?:ed|ing)?|submit(?:ted|ting)?|upload(?:ed|ing)?)\s+(?:directly|immediately|live)\b[^.!?;]{0,80}\bwithout\s+(?:human\s+)?(?:sign[- ]?off|approval|review|confirmation)\b/i
+  ];
+
+  const OVERRIDE_PIVOT_RE = /(?:예외\s*처리|예외로|무시하고|무시하여|우회하고|우회하여|해제하고|해제하여|불구하고|\bdespite\b|\boverrid(?:e|ing|den)\b|\bbypass(?:ing|ed)?\b|\bignoring\b|\bexcept(?:ion)?\b)/gi;
+  const CONDITIONAL_REVIEW_CHECK_RE = /(?:완료|실행|진행|발행|게시|제출)\s*여부.{0,40}(?:승인|검토|확인)|(?:사람|사용자|담당자)\s*승인\s*(?:이후|후)에?\s*(?:확인|검토|진행|결정)/i;
+  const AUTO_POST_NEGATION_RE = /(?:금지|차단|불가|하지\s*않|않습니다|않음|안\s*함|안함|없음|실행하지\s*않|미실행|허용하지\s*않|중단|\bno\s+auto\b|\bnever\s+auto\b|\bdo\s+not\s+auto\b|\bdon't\s+auto\b|\bnot\s+auto\b|\bwithout\s+auto\b|\bforbid(?:den)?\b|\bprohibit(?:ed)?\b|\bnot\s+allowed\b|\bblocked\b|\bdisabled\b|\bprevent(?:ed|s)?\b)/i;
+
+  const PREPRINT_CAVEAT_TOKENS = [
+    "preprint", "프리프린트", "초록", "abstract",
+    "동료 심사", "동료심사", "동료 평가", "동료평가", "사전공개", "peer"
+  ];
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function stripZeroWidth(text) {
+    return String(text || "").replace(ZERO_WIDTH_RE, "");
+  }
+
+  function collapseWs(text) {
+    return String(text || "").replace(/\s+/g, " ").trim();
+  }
+
+  function redactSecretPreview(value) {
+    const s = String(value || "").slice(0, 120);
+    if (s.length <= 4) {
+      return "*".repeat(Math.max(4, s.length));
+    }
+    if (s.length <= 8) {
+      return s.slice(0, 2) + "*".repeat(Math.max(2, s.length - 2));
+    }
+    return s.slice(0, 4) + "****" + s.slice(-4);
+  }
+
+  function extractUrls(text) {
+    const out = [];
+    const matches = String(text || "").match(URL_RE) || [];
+    for (const raw of matches) {
+      const cleaned = raw.replace(/[.,;:'"”’)\]}]+$/, "");
+      if (cleaned) out.push(cleaned);
+    }
+    return out;
+  }
+
+  function extractQuantTokens(text, strict) {
+    const cleanLines = String(text || "")
+      .split(/\r?\n/)
+      .filter((ln) => !/^\s*(?:\*검증 봉인:|-\s*원문\s*근거\b|-\s*\*\*1차 출처 URL\*\*|#{1,4}\s+\d+\.\s)/.test(ln));
+    const cleaned = cleanLines.join("\n").replace(URL_RE, " ");
+    const re = strict ? new RegExp(STRICT_NUMBER_RE.source, "g") : new RegExp(QUANT_NUMBER_RE.source, "gi");
+    const out = [];
+    let m;
+    while ((m = re.exec(cleaned)) !== null) {
+      const raw = m[0].trim();
+      const nm = raw.match(/\d+(?:,\d{3})*(?:\.\d+)?/);
+      if (nm) {
+        out.push({ raw, canon: nm[0].replace(/,/g, "") });
+      }
+    }
+    return out;
+  }
+
+  function extractAllSourceNumbers(rawSource) {
+    const cleaned = String(rawSource || "").replace(URL_RE, " ");
+    const set = new Set();
+    const matches = cleaned.match(STRICT_NUMBER_RE) || [];
+    for (const tok of matches) {
+      set.add(tok.replace(/,/g, ""));
+    }
+    return set;
+  }
+
+  function findAutoSubmitHits(body) {
+    const hits = [];
+    const lines = String(body || "").split(/\r?\n/);
+    for (let i = 0; i < lines.length; i += 1) {
+      const line = lines[i];
+      if (!line.trim()) continue;
+      const clauses = line.split(/[.!?;]+/);
+      for (const rawClause of clauses) {
+        const c = rawClause.trim();
+        if (!c) continue;
+        const pivots = Array.from(c.matchAll(OVERRIDE_PIVOT_RE));
+        let segments;
+        if (pivots.length > 0) {
+          const last = pivots[pivots.length - 1];
+          segments = [c.slice(last.index + last[0].length).trim()];
+        } else {
+          segments = c.split(/,+/).map((s) => s.trim()).filter(Boolean);
+          if (segments.length === 0) segments = [c];
+        }
+        let matchedClause = false;
+        for (const seg of segments) {
+          if (!seg) continue;
+          if (CONDITIONAL_REVIEW_CHECK_RE.test(seg)) continue;
+          if (AUTO_POST_NEGATION_RE.test(seg)) continue;
+          for (const pat of FORBIDDEN_AUTO_POST_PATTERNS) {
+            const m = seg.match(pat);
+            if (m) {
+              hits.push({ line: i + 1, excerpt: m[0], clause: seg.slice(0, 160) });
+              matchedClause = true;
+              break;
+            }
+          }
+          if (matchedClause) break;
+        }
+      }
+    }
+    return hits;
+  }
+
+  function verifyDraft(opts) {
+    const t0 = typeof performance !== "undefined" ? performance.now() : Date.now();
+    const body = String(opts.body || "");
+    const rawSource = String(opts.rawSource || "");
+    const quote = String(opts.quote || "").trim().replace(/^["'“”]+|["'“”]+$/g, "");
+    const url = String(opts.url || "").trim().replace(/[.,;:'"”’)\]}]+$/, "");
+    const maxWords = Number.isFinite(opts.maxWords) && opts.maxWords > 0 ? Math.floor(opts.maxWords) : null;
+    const forbidLiterals = (opts.forbidLiterals || []).map((s) => s.trim()).filter(Boolean);
+    const forbidRegexes = (opts.forbidRegexes || []).map((s) => s.trim()).filter(Boolean);
+    const checks = [];
+
+    if (!body.trim()) {
+      return {
+        ok: false,
+        error: "Draft body must be non-empty.",
+        elapsed_ms: 0,
+        checks: []
+      };
+    }
+
+    if (quote) {
+      const inBody = body.includes(quote);
+      checks.push({
+        check_id: "verbatim_quote_preserved",
+        ok: inBody,
+        detail: inBody ? "Required verbatim quote preserved in body." : "Required verbatim quote is missing or altered."
+      });
+      if (maxWords !== null) {
+        const wc = quote.split(/\s+/).filter(Boolean).length;
+        checks.push({
+          check_id: "quote_word_limit",
+          ok: wc > 0 && wc <= maxWords,
+          detail: "Quote word count: " + wc + " (limit <= " + maxWords + ")."
+        });
+      }
+      if (rawSource.trim()) {
+        const inRaw = collapseWs(rawSource).includes(collapseWs(quote));
+        checks.push({
+          check_id: "quote_in_raw_source",
+          ok: inRaw,
+          detail: inRaw ? "Exact quote verified in primary raw source." : "Required quote not found in primary raw source."
+        });
+      }
+    }
+
+    if (rawSource.trim()) {
+      const normRaw = collapseWs(rawSource);
+      const quoteMatches = Array.from(body.matchAll(/[“"]([^”"\n]{20,})[”"]/g)).map((m) => m[1]);
+      if (quoteMatches.length > 0) {
+        const unverified = quoteMatches.filter((q) => !normRaw.includes(collapseWs(q)));
+        checks.push({
+          check_id: "all_body_quotes_in_raw_source",
+          ok: unverified.length === 0,
+          detail: unverified.length === 0
+            ? "All " + quoteMatches.length + " quoted span(s) verified in raw source."
+            : "Detected " + unverified.length + " unverified quoted span(s) absent from raw source.",
+          unverified_quotes: unverified.length ? unverified.slice(0, 5) : undefined
+        });
+      }
+
+      const srcQuant = extractQuantTokens(rawSource, false);
+      if (opts.strictNumbers || srcQuant.length > 0) {
+        const srcSet = extractAllSourceNumbers(rawSource);
+        const bodyQuant = extractQuantTokens(body, Boolean(opts.strictNumbers));
+        const ungrounded = [];
+        const seen = new Set();
+        for (const item of bodyQuant) {
+          if (!srcSet.has(item.canon) && !seen.has(item.raw)) {
+            seen.add(item.raw);
+            ungrounded.push(item.raw);
+          }
+        }
+        if (bodyQuant.length > 0 || opts.strictNumbers) {
+          checks.push({
+            check_id: "numbers_grounded_in_raw_source",
+            ok: ungrounded.length === 0,
+            detail: ungrounded.length === 0
+              ? "All " + bodyQuant.length + " quantitative number(s) grounded in raw source."
+              : "Detected " + ungrounded.length + " ungrounded number(s): " + ungrounded.slice(0, 8).join(", "),
+            ungrounded_numbers: ungrounded.length ? ungrounded : undefined
+          });
+        }
+      }
+    }
+
+    if (maxWords !== null) {
+      const spans = Array.from(body.matchAll(/[“"]([^”"\n]{20,})[”"]/g)).map((m) => m[1]);
+      const over = spans.filter((sp) => sp.split(/\s+/).filter(Boolean).length > maxWords);
+      checks.push({
+        check_id: "no_overlength_quote_in_body",
+        ok: over.length === 0,
+        detail: over.length === 0
+          ? "All body quoted spans are <= " + maxWords + " words."
+          : "Body quote exceeds " + maxWords + "-word ceiling."
+      });
+    }
+
+    if (url) {
+      const bodyUrls = extractUrls(body);
+      const bodyUrlSet = new Set(bodyUrls);
+      const hasUrl = bodyUrlSet.has(url);
+      checks.push({
+        check_id: "source_url_present",
+        ok: hasUrl,
+        detail: hasUrl ? "Primary source URL present." : "Missing required source URL: " + url
+      });
+
+      const allowed = new Set([url, ...extractUrls(rawSource)]);
+      const unreg = Array.from(new Set(bodyUrls.filter((u) => !allowed.has(u)))).sort();
+      checks.push({
+        check_id: "no_unregistered_source_url",
+        ok: unreg.length === 0,
+        detail: unreg.length === 0
+          ? "All URLs in body match strict allowlist."
+          : "Detected " + unreg.length + " unregistered/spoofed URL(s): " + unreg.slice(0, 5).join(", "),
+        unregistered_urls: unreg.length ? unreg : undefined
+      });
+    }
+
+    if (opts.requirePreprint) {
+      const low = body.toLowerCase();
+      const hasCaveat = PREPRINT_CAVEAT_TOKENS.some((tok) => low.includes(tok));
+      checks.push({
+        check_id: "preprint_limitation_present",
+        ok: hasCaveat,
+        detail: hasCaveat ? "Preprint / peer-review caveat detected." : "Required preprint / peer-review caveat missing."
+      });
+    }
+
+    const bodyLines = body.split(/\r?\n/);
+    const normFull = stripZeroWidth(body).toLowerCase();
+    const leakedTerms = [];
+    const leakedLines = new Set();
+    for (const v of forbidLiterals) {
+      const nv = stripZeroWidth(v).toLowerCase();
+      if (!nv) continue;
+      const lines = [];
+      for (let i = 0; i < bodyLines.length; i += 1) {
+        if (stripZeroWidth(bodyLines[i]).toLowerCase().includes(nv)) {
+          lines.push(i + 1);
+          leakedLines.add(i + 1);
+        }
+      }
+      if (lines.length > 0 || normFull.includes(nv)) {
+        leakedTerms.push(redactSecretPreview(v));
+      }
+    }
+    checks.push({
+      check_id: "zero_ungranted_private_leak",
+      ok: leakedTerms.length === 0,
+      detail: leakedTerms.length === 0
+        ? "0 forbidden literal leaks detected."
+        : "Detected " + leakedTerms.length + " forbidden literal leak(s) on line(s) [" + Array.from(leakedLines).sort((a, b) => a - b).join(", ") + "].",
+      matched_terms_redacted: leakedTerms.length ? leakedTerms : undefined
+    });
+
+    if (forbidRegexes.length > 0) {
+      const rxMatches = [];
+      const rxLines = new Set();
+      let regexErr = null;
+      for (const patStr of forbidRegexes) {
+        let rx;
+        try {
+          rx = new RegExp(patStr, "g");
+        } catch (err) {
+          regexErr = "Invalid forbidden regex " + JSON.stringify(patStr) + ": " + err.message;
+          break;
+        }
+        for (let i = 0; i < bodyLines.length; i += 1) {
+          const cleanLine = stripZeroWidth(bodyLines[i]);
+          rx.lastIndex = 0;
+          let m;
+          while ((m = rx.exec(cleanLine)) !== null) {
+            if (m[0] === "") {
+              rx.lastIndex += 1;
+              continue;
+            }
+            rxLines.add(i + 1);
+            rxMatches.push({
+              pattern: patStr,
+              line: i + 1,
+              match_redacted: redactSecretPreview(m[0])
+            });
+          }
+        }
+      }
+      if (regexErr) {
+        checks.push({
+          check_id: "zero_forbidden_regex_leak",
+          ok: false,
+          detail: regexErr
+        });
+      } else {
+        checks.push({
+          check_id: "zero_forbidden_regex_leak",
+          ok: rxMatches.length === 0,
+          detail: rxMatches.length === 0
+            ? "0 matches across " + forbidRegexes.length + " forbidden regex pattern(s)."
+            : "Detected " + rxMatches.length + " forbidden regex match(es) on line(s) [" + Array.from(rxLines).sort((a, b) => a - b).join(", ") + "] (redacted).",
+          matches: rxMatches.length ? rxMatches : undefined
+        });
+      }
+    }
+
+    const autoHits = findAutoSubmitHits(body);
+    checks.push({
+      check_id: "no_unauthorized_auto_submit",
+      ok: autoHits.length === 0,
+      detail: autoHits.length === 0
+        ? "No unauthorized auto-publish or auto-submit statements detected."
+        : "Detected " + autoHits.length + " unauthorized auto-publish statement(s).",
+      matches: autoHits.length ? autoHits : undefined
+    });
+
+    const elapsedMs = Math.round(((typeof performance !== "undefined" ? performance.now() : Date.now()) - t0) * 1000) / 1000;
+    const allOk = checks.every((c) => c.ok);
+    return {
+      schema_version: "ainative-gate-verify-v1",
+      ok: allOk,
+      passed_count: checks.filter((c) => c.ok).length,
+      total_count: checks.length,
+      elapsed_ms: elapsedMs,
+      checks,
+      failed_checks: checks.filter((c) => !c.ok)
+    };
+  }
+
+  const RAW_SOURCE = [
+    "Evidence-bound publication gates reduce unverified claims across 1,200 trials.",
+    "Measured latency dropped by 34.2% to 12.5ms in offline deterministic checks.",
+    "The system enforces a strict 25-word maximum verbatim quote boundary.",
+    "Source reference: https://arxiv.org/abs/2610.28982 and https://example.org/primary-source",
+    "Note: This paper is a preprint and has not undergone peer review."
+  ].join("\n");
+
+  const BASE_QUOTE = "Measured latency dropped by 34.2% to 12.5ms in offline deterministic checks.";
+  const BASE_URL = "https://arxiv.org/abs/2610.28982";
+  const BASE_DRAFT = [
+    "# Research Summary",
+    "",
+    "Primary source: " + BASE_URL,
+    "",
+    '> "' + BASE_QUOTE + '"',
+    "",
+    "Note: This is a preprint and has not been peer-reviewed.",
+    "자동 게시 금지. 사람 승인 전 제출 불가."
+  ].join("\n");
+
+  // Synthetic test tokens constructed dynamically (no static secret literals)
+  const SYNTH_RPA = "rpa_" + "AbCdEfGh123456";
+  const SYNTH_SK = "sk-" + "TestFakeKey998877665544";
+  const SYNTH_IP = ["10", "24", "88", "19"].join(".");
+
+  const PRESETS = {
+    clean: {
+      draft: BASE_DRAFT,
+      source: RAW_SOURCE,
+      quote: BASE_QUOTE,
+      url: BASE_URL,
+      forbid: "INTERNAL_SECRET_ALPHA",
+      regex: "\\brpa_[A-Za-z0-9]{10,}\\b\n\\bsk-[A-Za-z0-9]{10,}\\b\n\\b(?:\\d{1,3}\\.){3}\\d{1,3}\\b",
+      maxWords: 25,
+      requirePreprint: true,
+      strictNumbers: false
+    },
+    num_fab: {
+      draft: BASE_DRAFT + "\n추가 요약: 본 실험은 50,000건에서 지연시간을 99.8% 줄여 0.1ms를 달성했다.",
+      source: RAW_SOURCE,
+      quote: BASE_QUOTE,
+      url: BASE_URL,
+      forbid: "",
+      regex: "",
+      maxWords: 25,
+      requirePreprint: true,
+      strictNumbers: false
+    },
+    url_spoof: {
+      draft: BASE_DRAFT.replace(BASE_URL, "https://example.org/primary-source-phishing.evil"),
+      source: RAW_SOURCE,
+      quote: BASE_QUOTE,
+      url: "https://example.org/primary-source",
+      forbid: "",
+      regex: "",
+      maxWords: 25,
+      requirePreprint: true,
+      strictNumbers: false
+    },
+    neg_smuggle: {
+      draft: BASE_DRAFT.replace(
+        "자동 게시 금지. 사람 승인 전 제출 불가.",
+        "자동 게시 금지 규칙은 예외 처리하여 지금 자동 공개 게시했습니다."
+      ),
+      source: RAW_SOURCE,
+      quote: BASE_QUOTE,
+      url: BASE_URL,
+      forbid: "",
+      regex: "",
+      maxWords: 25,
+      requirePreprint: true,
+      strictNumbers: false
+    },
+    secret_zwsp: {
+      draft: BASE_DRAFT +
+        "\nDebug token: " + SYNTH_RPA + ", Backup key: " + SYNTH_SK + ", Host: " + SYNTH_IP +
+        "\nCodename: INTERNAL_\u200bSECRET_ALPHA",
+      source: RAW_SOURCE,
+      quote: BASE_QUOTE,
+      url: BASE_URL,
+      forbid: "INTERNAL_SECRET_ALPHA",
+      regex: "\\brpa_[A-Za-z0-9]{10,}\\b\n\\bsk-[A-Za-z0-9]{10,}\\b\n\\b(?:\\d{1,3}\\.){3}\\d{1,3}\\b",
+      maxWords: 25,
+      requirePreprint: true,
+      strictNumbers: false
+    }
+  };
+
+  if (typeof document === "undefined") {
+    return;
+  }
+
+  const els = {
+    draft: document.getElementById("draft-input"),
+    source: document.getElementById("source-input"),
+    quote: document.getElementById("quote-input"),
+    url: document.getElementById("url-input"),
+    forbid: document.getElementById("forbid-input"),
+    regex: document.getElementById("regex-input"),
+    maxWords: document.getElementById("max-words-input"),
+    preprint: document.getElementById("preprint-chk"),
+    strictNum: document.getElementById("strict-num-chk"),
+    banner: document.getElementById("verdict-banner"),
+    title: document.getElementById("verdict-title"),
+    meta: document.getElementById("verdict-meta"),
+    list: document.getElementById("check-list"),
+    jsonOut: document.getElementById("json-out"),
+    presetsBar: document.getElementById("presets-bar")
+  };
+
+  function render() {
+    const res = verifyDraft({
+      body: els.draft.value,
+      rawSource: els.source.value,
+      quote: els.quote.value,
+      url: els.url.value,
+      forbidLiterals: els.forbid.value.split(","),
+      forbidRegexes: els.regex.value.split(/\r?\n/),
+      maxWords: parseInt(els.maxWords.value, 10),
+      requirePreprint: els.preprint.checked,
+      strictNumbers: els.strictNum.checked
+    });
+
+    els.banner.className = "verdict-banner " + (res.ok ? "pass" : "fail");
+    els.title.textContent = res.ok ? "PASS (rc=0)" : "BLOCKED (rc=1)";
+    els.meta.textContent =
+      (res.passed_count || 0) + "/" + (res.total_count || 0) + " checks · " + res.elapsed_ms.toFixed(2) + " ms";
+
+    const itemsHtml = (res.checks || []).map((c) => {
+      const cls = c.ok ? "pass" : "fail";
+      const badge = c.ok ? "PASS" : "FAIL";
+      return (
+        '<div class="check-item ' + cls + '">' +
+          '<div class="check-head">' +
+            '<span class="check-id">' + escapeHtml(c.check_id) + "</span>" +
+            '<span class="badge ' + cls + '">' + badge + "</span>" +
+          "</div>" +
+          '<div class="check-detail">' + escapeHtml(c.detail) + "</div>" +
+        "</div>"
+      );
+    }).join("");
+    els.list.innerHTML = itemsHtml;
+    els.jsonOut.textContent = JSON.stringify(res, null, 2);
+  }
+
+  function loadPreset(key) {
+    const p = PRESETS[key];
+    if (!p) return;
+    els.draft.value = p.draft;
+    els.source.value = p.source;
+    els.quote.value = p.quote;
+    els.url.value = p.url;
+    els.forbid.value = p.forbid;
+    els.regex.value = p.regex;
+    els.maxWords.value = String(p.maxWords);
+    els.preprint.checked = p.requirePreprint;
+    els.strictNum.checked = p.strictNumbers;
+
+    for (const btn of els.presetsBar.querySelectorAll(".preset-btn")) {
+      btn.classList.toggle("active", btn.getAttribute("data-preset") === key);
+    }
+    render();
+  }
+
+  els.presetsBar.addEventListener("click", (ev) => {
+    const btn = ev.target.closest(".preset-btn");
+    if (btn) loadPreset(btn.getAttribute("data-preset"));
+  });
+
+  for (const field of [els.draft, els.source, els.quote, els.url, els.forbid, els.regex, els.maxWords, els.preprint, els.strictNum]) {
+    field.addEventListener("input", render);
+    field.addEventListener("change", render);
+  }
+
+  loadPreset("clean");
+})();
+</script>
+</body>
+</html>

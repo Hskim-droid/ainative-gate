@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Run unit, examples, and cleanroom tests
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+          PYTHONPATH: src
+        run: |
+          python3 -m unittest discover -s tests -v
+
+      - name: Run 43-case deterministic regression benchmark
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+          PYTHONPATH: src
+        run: |
+          python3 -m ainative_gate.cli benchmark
+
+      - name: Verify MCP stdio server (zero stderr warnings)
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+          PYTHONPATH: src
+        run: |
+          python3 -c '
+          import json, subprocess, sys
+          p = subprocess.run(
+              [sys.executable, "-m", "ainative_gate.mcp_server"],
+              input=json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/list"}) + "\n",
+              capture_output=True, text=True, check=True,
+          )
+          assert p.stderr == "", f"Unexpected stderr: {p.stderr!r}"
+          tools = [t["name"] for t in json.loads(p.stdout)["result"]["tools"]]
+          assert tools == ["ainative_verify", "ainative_gate", "ainative_benchmark"], tools
+          print("MCP_CI_OK:", tools)
+          '

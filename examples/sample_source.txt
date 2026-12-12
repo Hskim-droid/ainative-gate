@@ -1,0 +1,5 @@
+Evidence-bound publication gates reduce unverified claims across 1,200 trials.
+Measured latency dropped by 34.2% to 12.5ms in offline deterministic checks.
+The system enforces a strict 25-word maximum verbatim quote boundary.
+Source reference: https://arxiv.org/abs/2610.28982 and https://example.org/primary-source
+Note: This paper is a preprint and has not undergone peer review.

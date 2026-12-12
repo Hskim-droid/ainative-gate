@@ -1,0 +1,53 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ainative-gate"
+version = "0.1.0"
+description = "Zero-dependency deterministic verification and publication gate (CLI + MCP server) for AI agents."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+authors = [
+    { name = "ainative-gate contributors" },
+]
+keywords = [
+    "ai-agents",
+    "mcp",
+    "guardrails",
+    "verification",
+    "deterministic",
+    "hallucination",
+    "claude-code",
+    "cursor",
+    "codex",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Software Development :: Quality Assurance",
+    "Topic :: Security",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/Hskim-droid/ainative-gate"
+Repository = "https://github.com/Hskim-droid/ainative-gate"
+Issues = "https://github.com/Hskim-droid/ainative-gate/issues"
+
+[project.scripts]
+ainative-gate = "ainative_gate.cli:main"
+ainative-gate-mcp = "ainative_gate.mcp_server:main"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
