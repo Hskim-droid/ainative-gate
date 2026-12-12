@@ -24,7 +24,7 @@ from .verifier import verify_text
 MCP_PROTOCOL_VERSION = "2024-11-05"
 SERVER_INFO = {
     "name": "ainative-gate",
-    "version": "0.1.0",
+    "version": "0.1.1",
 }
 
 MCP_TOOLS: list[dict[str, Any]] = [

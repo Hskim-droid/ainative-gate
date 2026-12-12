@@ -1,5 +1,7 @@
 # ainative-gate
 
+<!-- mcp-name: io.github.Hskim-droid/ainative-gate -->
+
 **Deterministic `<1ms` verification and pre-release gate for AI agents (CLI + MCP Server).**
 
 Zero runtime dependencies (Python 3.10+ stdlib only). Zero LLM calls. 100% offline.

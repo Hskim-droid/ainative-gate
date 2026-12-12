@@ -10,7 +10,7 @@ from .verifier import VerificationError, redact_secret_preview, verify_deliverab
 if TYPE_CHECKING:
     from .mcp_server import MCPServer
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 __all__ = [
     "__version__",
